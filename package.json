@@ -1,0 +1,14 @@
+{
+  "name": "futsal3d",
+  "version": "1.0.0",
+  "description": "Futsal 3D online (ate 8 jogadores) - Three.js + Node WebSocket",
+  "type": "module",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "dependencies": {
+    "three": "^0.187.0",
+    "ws": "^8.23.2"
+  }
+}

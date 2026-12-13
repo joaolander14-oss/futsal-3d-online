@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Futsal 3D Online</title>
+<style>
+  :root { --a:#2b6fe0; --b:#e0443e; --ink:#eef3ff; --panel:rgba(10,16,32,.82); --acc:#ffd23f; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#0d1220; font-family: 'Segoe UI', system-ui, sans-serif; color:var(--ink); user-select:none; }
+  canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .panel { background:var(--panel); border:1px solid rgba(255,255,255,.12); border-radius:14px; backdrop-filter: blur(6px); box-shadow:0 10px 40px rgba(0,0,0,.45); }
+  #menu { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(460px,92vw); padding:26px 28px; }
+  #menu h1 { margin:0 0 2px; font-size:34px; letter-spacing:1px; }
+  #menu h1 span { color:var(--acc); }
+  #menu p.sub { margin:0 0 18px; opacity:.7; font-size:14px; }
+  label { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.08em; opacity:.7; margin:12px 0 5px; }
+  input[type=text], select { width:100%; padding:11px 12px; border-radius:9px; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.07); color:var(--ink); font-size:16px; outline:none; }
+  select option { background:#10182c; }
+  input:focus, select:focus { border-color:var(--acc); }
+  .row { display:flex; gap:10px; } .row > * { flex:1; }
+  button { cursor:pointer; border:0; border-radius:10px; padding:12px 16px; font-size:16px; font-weight:700; background:var(--acc); color:#1a1400; transition:transform .08s, filter .15s; }
+  button:hover { filter:brightness(1.1); } button:active { transform:scale(.97); }
+  button.sec { background:rgba(255,255,255,.12); color:var(--ink); }
+  #menu button#join { width:100%; margin-top:18px; font-size:18px; }
+  #err { color:#ff8a8a; min-height:18px; margin-top:8px; font-size:14px; }
+  .hidden { display:none !important; }
+  #hud { position:fixed; inset:0; pointer-events:none; }
+  #score { position:absolute; top:12px; left:50%; transform:translateX(-50%); display:flex; align-items:stretch; border-radius:12px; overflow:hidden; font-weight:800; box-shadow:0 6px 24px rgba(0,0,0,.5); }
+  #score div { padding:8px 18px; font-size:26px; display:flex; align-items:center; gap:10px; }
+  #score .ta { background:var(--a); } #score .tb { background:var(--b); }
+  #score .tm { background:rgba(8,12,24,.92); font-variant-numeric:tabular-nums; min-width:92px; justify-content:center; font-size:22px; }
+  #score small { font-size:12px; opacity:.85; font-weight:700; letter-spacing:.1em; }
+  #banner { position:absolute; top:34%; left:0; right:0; text-align:center; font-size:84px; font-weight:900; letter-spacing:3px; text-shadow:0 6px 30px rgba(0,0,0,.7); opacity:0; transform:scale(.7); transition:all .25s; }
+  #banner.show { opacity:1; transform:scale(1); }
+  #banner small { display:block; font-size:28px; letter-spacing:2px; font-weight:700; }
+  #toast { position:absolute; top:84px; left:50%; transform:translateX(-50%); font-size:22px; font-weight:800; color:var(--acc); text-shadow:0 2px 12px #000; opacity:0; transition:opacity .2s; white-space:nowrap; }
+  #bars { position:absolute; left:18px; bottom:18px; width:250px; }
+  #bars .role { font-weight:800; font-size:15px; letter-spacing:.08em; margin-bottom:6px; text-shadow:0 2px 8px #000; }
+  .bar { height:10px; background:rgba(255,255,255,.15); border-radius:6px; overflow:hidden; margin-top:6px; }
+  .bar i { display:block; height:100%; width:0; background:#5cf08a; transition:width .1s; }
+  #pw i { background:linear-gradient(90deg,#ffd23f,#ff5a3c); }
+  #help { position:absolute; right:14px; bottom:14px; width:300px; padding:12px 14px; font-size:13px; line-height:1.55; pointer-events:auto; }
+  #help b { color:var(--acc); display:inline-block; min-width:62px; }
+  #help h4 { margin:0 0 4px; font-size:13px; text-transform:uppercase; letter-spacing:.1em; opacity:.8; }
+  #lobby { position:absolute; left:14px; top:14px; width:290px; padding:14px; pointer-events:auto; }
+  #lobby h3 { margin:0 0 8px; font-size:15px; } #lobby .code { color:var(--acc); }
+  #plist { font-size:14px; margin:8px 0; max-height:260px; overflow:auto; }
+  #plist div { display:flex; align-items:center; gap:8px; padding:3px 0; }
+  .dot { width:10px; height:10px; border-radius:50%; } .dot.t0 { background:var(--a); } .dot.t1 { background:var(--b); }
+  #plist em { opacity:.55; font-style:normal; font-size:12px; margin-left:auto; }
+  #lobby .btns { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  #lobby button { padding:8px 10px; font-size:13px; }
+  #lobby .cfg { font-size:13px; display:flex; gap:8px; align-items:center; margin-top:8px; }
+  #lobby .cfg select { padding:5px; font-size:13px; width:auto; }
+  #end { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); padding:30px 50px; text-align:center; }
+  #end h2 { margin:0 0 6px; font-size:46px; } #end p { margin:4px 0; font-size:20px; opacity:.85; }
+  #ping { position:absolute; right:14px; top:14px; font-size:12px; opacity:.6; }
+  #countdown { position:absolute; top:30%; left:0; right:0; text-align:center; font-size:140px; font-weight:900; text-shadow:0 8px 40px #000; }
+  #feed { position:absolute; left:14px; bottom:120px; font-size:14px; line-height:1.6; text-shadow:0 2px 6px #000; }
+  #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#0d1220; font-size:22px; z-index:10; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="loading">Carregando quadra e personagem…</div>
+
+<div id="menu" class="panel hidden">
+  <h1>FUTSAL <span>3D</span></h1>
+  <p class="sub">Online até 8 jogadores · 4x4 · goleiro e jogadores de linha</p>
+  <label>Seu nome</label>
+  <input type="text" id="name" maxlength="14" placeholder="Jogador" autocomplete="off">
+  <label>Sala (código)</label>
+  <input type="text" id="room" maxlength="10" value="SALA1" autocomplete="off">
+  <div class="row">
+    <div><label>Time</label><select id="team"><option value="-1">Automático</option><option value="0">Azul</option><option value="1">Vermelho</option></select></div>
+    <div><label>Posição</label><select id="role"><option value="fp">Jogador de linha</option><option value="gk">Goleiro</option></select></div>
+  </div>
+  <button id="join">ENTRAR NA QUADRA</button>
+  <div id="err"></div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="score"><div class="ta"><small>AZUL</small><span id="s0">0</span></div><div class="tm" id="clock">5:00</div><div class="tb"><span id="s1">0</span><small>VERMELHO</small></div></div>
+  <div id="banner"></div><div id="toast"></div><div id="countdown"></div>
+  <div id="bars"><div class="role" id="roleTxt"></div><div class="bar" id="st"><i></i></div><div class="bar" id="pw"><i></i></div></div>
+  <div id="feed"></div>
+  <div id="ping"></div>
+  <div id="lobby" class="panel">
+    <h3>Sala <span class="code" id="roomCode"></span> · <span id="phaseTxt">treino</span></h3>
+    <div id="plist"></div>
+    <div class="btns" id="swBtns">
+      <button class="sec" data-sw="0,fp">Azul</button><button class="sec" data-sw="1,fp">Vermelho</button>
+      <button class="sec" data-sw="-1,gk">Goleiro</button><button class="sec" data-sw="-1,fp">Linha</button>
+    </div>
+    <div class="cfg" id="hostCfg">
+      <button id="startBtn">Iniciar partida</button>
+      <select id="dur"><option value="120">2 min</option><option value="300" selected>5 min</option><option value="600">10 min</option></select>
+      <label style="margin:0;display:flex;gap:4px;align-items:center;text-transform:none;letter-spacing:0;opacity:1"><input type="checkbox" id="bots" checked> bots</label>
+    </div>
+    <div style="font-size:12px;opacity:.6;margin-top:8px">Treino livre até o anfitrião iniciar. Compartilhe o endereço do servidor e o código da sala.</div>
+  </div>
+  <div id="help" class="panel"></div>
+</div>
+<div id="end" class="panel hidden"></div>
+
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

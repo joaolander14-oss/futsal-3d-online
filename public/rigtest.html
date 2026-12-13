@@ -1,0 +1,20 @@
+<!doctype html><html><body style="margin:0;background:#556">
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {loadCharacterModel, Character} from '/js/character.js';
+const q=new URLSearchParams(location.search);
+const r=new THREE.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);document.body.appendChild(r.domElement);
+const s=new THREE.Scene();s.add(new THREE.HemisphereLight(0xffffff,0x555566,2.2));const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(3,5,6);s.add(dl);
+const sts=(q.get('st')||'0').split(',').map(Number);
+const cam=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,0.1,50);
+const v=q.get('v')||'f';
+cam.position.set(v==='s'?-9:v==='b'?0:0,1.1,v==='b'?-5:v==='s'?0:5.5);cam.lookAt(0,0.9,0);
+await loadCharacterModel();
+sts.forEach((st,i)=>{const c=new Character({shirt:'#2b6fe0',trim:'#ffffff',shorts:'#1c3f87',sock:'#2b6fe0',skin:'#e8b48c',shoe:'#111',hair:'#3a2612'});
+ if(v==='s')c.root.position.z=(i-(sts.length-1)/2)*2.2;else c.root.position.x=(i-(sts.length-1)/2)*1.8;s.add(c.root);
+ if(q.get('bones'))c.showBones(true);
+ for(let k=0;k<200;k++)c.animate(1/60,{st,prog:Math.min(0.99,+(q.get('p')||0.5)),speed:+(q.get('sp')||0),side:1,hasBall:false,lookYaw:0});
+});
+r.render(s,cam);window.done=true;
+</script></body></html>
